@@ -20,16 +20,15 @@ const scenes = [...document.querySelectorAll(".scene")];
 
 const progressFill = document.getElementById("progressFill");
 const progressLabel = document.getElementById("progressLabel");
+
 const emailStatus = document.getElementById("emailStatus");
 
+const nextButtons = document.querySelectorAll(".next-button");
 const choiceButtons = document.querySelectorAll(".choice-card");
 
 let currentScene = 0;
 let isTransitioning = false;
 let selectionSent = false;
-
-let touchStartX = 0;
-let touchStartY = 0;
 
 const totalScenes = scenes.length;
 
@@ -45,7 +44,12 @@ function updateScene() {
     isTransitioning = true;
 
     scenes.forEach((scene, index) => {
-        scene.classList.toggle("active", index === currentScene);
+
+        scene.classList.toggle(
+            "active",
+            index === currentScene
+        );
+
     });
 
     progressFill.style.width =
@@ -54,79 +58,41 @@ function updateScene() {
     progressLabel.textContent =
         `${String(currentScene + 1).padStart(2, "0")} / ${String(totalScenes).padStart(2, "0")}`;
 
-    // Start the newly selected pane at the top
     scenes[currentScene].scrollTop = 0;
 
     setTimeout(() => {
         isTransitioning = false;
     }, 650);
+
 }
 
 
 function nextScene() {
 
     if (currentScene >= totalScenes - 1) return;
+
     if (isTransitioning) return;
 
     currentScene++;
+
     updateScene();
-}
 
-
-function previousScene() {
-
-    if (currentScene <= 0) return;
-    if (isTransitioning) return;
-
-    currentScene--;
-    updateScene();
 }
 
 
 /* =========================================
-   MOBILE SWIPE NAVIGATION
+   NEXT BUTTONS
 ========================================= */
 
-const experience = document.querySelector(".experience");
+nextButtons.forEach(button => {
 
-experience.addEventListener("touchstart", (event) => {
+    button.addEventListener("click", () => {
 
-    if (event.target.closest(".choice-card")) return;
-
-    const touch = event.changedTouches[0];
-
-    touchStartX = touch.clientX;
-    touchStartY = touch.clientY;
-
-}, { passive: true });
-
-
-experience.addEventListener("touchend", (event) => {
-
-    if (event.target.closest(".choice-card")) return;
-
-    const touch = event.changedTouches[0];
-
-    const deltaX = touch.clientX - touchStartX;
-    const deltaY = touch.clientY - touchStartY;
-
-    // Ignore short movements
-    if (Math.abs(deltaX) < 70) return;
-
-    // Ignore vertical scrolling gestures
-    if (Math.abs(deltaX) < Math.abs(deltaY) * 1.3) return;
-
-    // Swipe right = next pane
-    if (deltaX > 70) {
         nextScene();
-    }
 
-    // Swipe left = previous pane
-    if (deltaX < -70) {
-        previousScene();
-    }
+    });
 
-}, { passive: true });
+});
 
 
 /* =========================================
@@ -173,13 +139,16 @@ async function sendSelection(choice) {
 
         console.log("FormSubmit response:", data);
 
-        if (!response.ok ||
+        if (
+            !response.ok ||
             data.success === false ||
-            data.success === "false") {
+            data.success === "false"
+        ) {
 
             throw new Error(
                 data.message || "FormSubmit konnte die Nachricht nicht senden."
             );
+
         }
 
         selectionSent = true;
@@ -197,7 +166,9 @@ async function sendSelection(choice) {
             "Der Versand hat leider nicht funktioniert. Bitte versuche es erneut.";
 
         return false;
+
     }
+
 }
 
 
@@ -214,8 +185,10 @@ choiceButtons.forEach(button => {
         const choice = button.dataset.choice;
 
         choiceButtons.forEach(btn => {
+
             btn.disabled = true;
             btn.style.opacity = "0.5";
+
         });
 
         button.style.opacity = "1";
@@ -226,8 +199,10 @@ choiceButtons.forEach(button => {
         if (!success) {
 
             choiceButtons.forEach(btn => {
+
                 btn.disabled = false;
                 btn.style.opacity = "1";
+
             });
 
         }
@@ -269,6 +244,7 @@ function createParticles() {
         particle.style.height = `${size}px`;
 
         particleContainer.appendChild(particle);
+
     }
 
 }
@@ -279,4 +255,5 @@ function createParticles() {
 ========================================= */
 
 createParticles();
+
 updateScene();
