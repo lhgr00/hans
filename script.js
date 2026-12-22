@@ -3,10 +3,13 @@
    CONFIGURATION
 ========================================= */
 
-const EMAIL_TO = "1bb495ea5312c2d3d19c081db97d4149";
+// Use the random recipient string from
+// your FormSubmit activation email.
+
+const FORMSUBMIT_RECIPIENT = "1bb495ea5312c2d3d19c081db97d4149";
 
 const FORMSUBMIT_URL =
-    `https://formsubmit.co/ajax/${EMAIL_TO}`;
+    `https://formsubmit.co/ajax/${FORMSUBMIT_RECIPIENT}`;
 
 
 /* =========================================
@@ -18,18 +21,15 @@ const scenes = [...document.querySelectorAll(".scene")];
 const progressFill = document.getElementById("progressFill");
 const progressLabel = document.getElementById("progressLabel");
 const emailStatus = document.getElementById("emailStatus");
-const testNext = document.getElementById("testNext");
 
 const choiceButtons = document.querySelectorAll(".choice-card");
 
 let currentScene = 0;
 let isTransitioning = false;
-
-let pointerStartX = 0;
-let pointerStartY = 0;
-let pointerActive = false;
-
 let selectionSent = false;
+
+let touchStartX = 0;
+let touchStartY = 0;
 
 const totalScenes = scenes.length;
 
@@ -54,8 +54,8 @@ function updateScene() {
     progressLabel.textContent =
         `${String(currentScene + 1).padStart(2, "0")} / ${String(totalScenes).padStart(2, "0")}`;
 
-    testNext.style.display =
-        currentScene === totalScenes - 1 ? "none" : "block";
+    // Start the newly selected pane at the top
+    scenes[currentScene].scrollTop = 0;
 
     setTimeout(() => {
         isTransitioning = false;
@@ -73,56 +73,64 @@ function nextScene() {
 }
 
 
+function previousScene() {
+
+    if (currentScene <= 0) return;
+    if (isTransitioning) return;
+
+    currentScene--;
+    updateScene();
+}
+
+
 /* =========================================
-   SWIPE DETECTION
+   MOBILE SWIPE NAVIGATION
 ========================================= */
 
 const experience = document.querySelector(".experience");
 
-experience.addEventListener("pointerdown", (event) => {
+experience.addEventListener("touchstart", (event) => {
 
     if (event.target.closest(".choice-card")) return;
 
-    pointerStartX = event.clientX;
-    pointerStartY = event.clientY;
+    const touch = event.changedTouches[0];
 
-    pointerActive = true;
-});
+    touchStartX = touch.clientX;
+    touchStartY = touch.clientY;
+
+}, { passive: true });
 
 
-experience.addEventListener("pointerup", (event) => {
+experience.addEventListener("touchend", (event) => {
 
-    if (!pointerActive) return;
+    if (event.target.closest(".choice-card")) return;
 
-    pointerActive = false;
+    const touch = event.changedTouches[0];
 
-    const deltaX = event.clientX - pointerStartX;
-    const deltaY = event.clientY - pointerStartY;
+    const deltaX = touch.clientX - touchStartX;
+    const deltaY = touch.clientY - touchStartY;
 
-    if (Math.abs(deltaY) > Math.abs(deltaX)) return;
+    // Ignore short movements
+    if (Math.abs(deltaX) < 70) return;
 
-    if (deltaX > 85) {
+    // Ignore vertical scrolling gestures
+    if (Math.abs(deltaX) < Math.abs(deltaY) * 1.3) return;
+
+    // Swipe right = next pane
+    if (deltaX > 70) {
         nextScene();
     }
-});
 
+    // Swipe left = previous pane
+    if (deltaX < -70) {
+        previousScene();
+    }
 
-experience.addEventListener("pointercancel", () => {
-    pointerActive = false;
-});
-
-
-/* =========================================
-   TEMPORARY TEST BUTTON
-========================================= */
-
-testNext.addEventListener("click", () => {
-    nextScene();
-});
+}, { passive: true });
 
 
 /* =========================================
-   FORMSUBMIT EMAIL FUNCTION
+   FORMSUBMIT EMAIL
 ========================================= */
 
 async function sendSelection(choice) {
@@ -145,8 +153,6 @@ async function sendSelection(choice) {
 
                 name: "Sauerland Gift Website",
 
-                email: EMAIL_TO,
-
                 selected_option: choice,
 
                 message:
@@ -155,7 +161,7 @@ async function sendSelection(choice) {
                 date: new Date().toLocaleString("de-DE"),
 
                 _subject:
-                    `🌲 Wellness-Wochenende: ${choice}`,
+                    `Wellness-Wochenende im Sauerland: ${choice}`,
 
                 _template: "table"
 
@@ -165,7 +171,12 @@ async function sendSelection(choice) {
 
         const data = await response.json();
 
-        if (!response.ok || data.success !== "true") {
+        console.log("FormSubmit response:", data);
+
+        if (!response.ok ||
+            data.success === false ||
+            data.success === "false") {
+
             throw new Error(
                 data.message || "FormSubmit konnte die Nachricht nicht senden."
             );
